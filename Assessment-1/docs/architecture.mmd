@@ -1,0 +1,7 @@
+flowchart TD
+    A[User / Client] -->|HTTP Port 80| B[Nginx Web Server]
+    B --> C[PayTabs Website]
+    D[Prometheus Server :9090] -->|Scrapes metrics| E[Node Exporter :9100]
+    E --> F[Linux System Metrics]
+    G[Admin User] --> H[Health Check Script]
+    H --> F
