@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PayTabs - Admin Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <h2>PayTabs Banking</h2>
+        <div>
+            <span>Super Admin</span>
+            <button onclick="logout()">Logout</button>
+        </div>
+    </nav>
+
+    <main class="dashboard">
+        <h1>Super Admin Dashboard</h1>
+        <p class="subtitle">Monitor all banking transactions</p>
+
+        <section class="stats">
+            <div class="stat-card">
+                <h3>Total Transactions</h3>
+                <p id="total">0</p>
+            </div>
+            <div class="stat-card">
+                <h3>Successful</h3>
+                <p id="successful">0</p>
+            </div>
+            <div class="stat-card">
+                <h3>Declined</h3>
+                <p id="declined">0</p>
+            </div>
+        </section>
+
+        <section class="table-container">
+            <h2>Transaction History</h2>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Transaction ID</th>
+                        <th>Card</th>
+                        <th>Type</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Message</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody id="transactionTable">
+                    <tr>
+                        <td colspan="7">Loading transactions...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+    </main>
+
+    <script>
+        async function loadTransactions() {
+            try {
+                const response = await fetch("/admin/transactions");
+
+                if (response.status === 401 || response.status === 403) {
+                    window.location.href = "/login";
+                    return;
+                }
+
+                const result = await response.json();
+                const transactions = result.data || [];
+
+                document.getElementById("total").textContent = transactions.length;
+                document.getElementById("successful").textContent =
+                    transactions.filter(t => t.status === "SUCCESS").length;
+                document.getElementById("declined").textContent =
+                    transactions.filter(t => t.status === "DECLINED").length;
+
+                const table = document.getElementById("transactionTable");
+                table.replaceChildren();
+
+                if (transactions.length === 0) {
+                    const row = table.insertRow();
+                    const cell = row.insertCell();
+                    cell.colSpan = 7;
+                    cell.textContent = "No transactions available";
+                    return;
+                }
+
+                transactions.forEach(t => {
+                    const row = table.insertRow();
+
+                    [
+                        t.id,
+                        "****" + t.card_last4,
+                        t.type,
+                        "₹" + Number(t.amount).toFixed(2),
+                        t.status,
+                        t.message,
+                        new Date(t.created_at).toLocaleString()
+                    ].forEach(value => {
+                        const cell = row.insertCell();
+                        cell.textContent = value;
+                    });
+                });
+
+            } catch (error) {
+                document.getElementById("transactionTable").textContent =
+                    "Unable to load transactions";
+            }
+        }
+
+        async function logout() {
+            await fetch("/logout", {
+                method: "POST",
+                credentials: "same-origin"
+            });
+            window.location.href = "/login";
+        }
+
+        loadTransactions();
+    </script>
+</body>
+</html>

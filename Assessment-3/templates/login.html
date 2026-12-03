@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PayTabs Banking - Login</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-card">
+            <h1>PayTabs Banking</h1>
+            <p class="subtitle">Secure Banking Management System</p>
+
+            <form id="loginForm">
+                <label>Username</label>
+                <input type="text" id="username"
+                    placeholder="Enter username" required>
+
+                <label>Password</label>
+                <input type="password" id="password"
+                    placeholder="Enter password" required>
+
+                <button type="submit">Sign In</button>
+            </form>
+
+            <p id="message"></p>
+
+            <div class="demo-info">
+                <p><strong>Super Admin:</strong> admin</p>
+                <p><strong>Customer:</strong> durga</p>
+                <p class="hint">Use the demo credentials provided in the project README.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById("loginForm").addEventListener("submit",
+            async function(event) {
+                event.preventDefault();
+
+                const message = document.getElementById("message");
+                message.textContent = "Signing in...";
+
+                try {
+                    const response = await fetch("/login", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        credentials: "same-origin",
+                        body: JSON.stringify({
+                            username: document.getElementById("username").value,
+                            password: document.getElementById("password").value
+                        })
+                    });
+
+                    const result = await response.json();
+
+                    if (!response.ok) {
+                        message.textContent = result.message;
+                        return;
+                    }
+
+                    if (result.data.role === "admin") {
+                        window.location.href = "/admin/dashboard";
+                    } else {
+                        window.location.href = "/customer/dashboard";
+                    }
+
+                } catch (error) {
+                    message.textContent = "Unable to connect to server.";
+                }
+            });
+    </script>
+</body>
+</html>

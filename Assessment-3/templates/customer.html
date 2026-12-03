@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Dashboard | PayTabs</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <h2>PayTabs Banking</h2>
+        <div>
+            <span>Welcome, {{.Username}}</span>
+            <button id="logoutBtn">Logout</button>
+        </div>
+    </nav>
+
+    <main class="container">
+        <h1>Customer Dashboard</h1>
+        <p>Manage your account and view your transactions.</p>
+
+        <section class="stats">
+            <div class="stat-card">
+                <h3>Available Balance</h3>
+                <h2 id="balance">₹{{printf "%.2f" .Balance}}</h2>
+            </div>
+            <div class="stat-card">
+                <h3>Card Number</h3>
+                <h2>{{.CardNumber}}</h2>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>Top Up Account</h2>
+            <form id="topupForm">
+                <label for="card_number">Card Number</label>
+                <input id="card_number" name="card_number"
+                       type="text" inputmode="numeric"
+                       maxlength="16" placeholder="Enter your 16-digit card number"
+                       required>
+
+                <label for="pin">Card PIN</label>
+                <input id="pin" name="pin" type="password"
+                       inputmode="numeric" maxlength="4"
+                       placeholder="Enter your 4-digit PIN" required>
+
+                <label for="amount">Top-up Amount (₹)</label>
+                <input id="amount" name="amount" type="number"
+                       min="1" step="0.01"
+                       placeholder="Enter amount" required>
+
+                <button type="submit">Top Up</button>
+                <p id="topupMessage"></p>
+            </form>
+        </section>
+
+        <section class="panel">
+            <h2>My Transaction History</h2>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Transaction ID</th>
+                            <th>Type</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{range .Transactions}}
+                        <tr>
+                            <td>{{.ID}}</td>
+                            <td>{{.Type}}</td>
+                            <td>₹{{printf "%.2f" .Amount}}</td>
+                            <td>{{.Status}}</td>
+                            <td>{{.CreatedAt.Format "02 Jan 2006 15:04"}}</td>
+                        </tr>
+                        {{else}}
+                        <tr>
+                            <td colspan="5">No transactions yet.</td>
+                        </tr>
+                        {{end}}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        document.getElementById("topupForm").addEventListener("submit", async function(event) {
+            event.preventDefault();
+
+            const message = document.getElementById("topupMessage");
+            const pinInput = document.getElementById("pin");
+
+            const payload = {
+                card_number: document.getElementById("card_number").value.trim(),
+                pin: pinInput.value,
+                amount: Number(document.getElementById("amount").value),
+                type: "topup"
+            };
+
+            try {
+                const response = await fetch("/customer/topup", {
+                    method: "POST",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                message.textContent = result.message || "Request completed.";
+                pinInput.value = "";
+
+                if (response.ok && result.responseCode === "00") {
+                    message.textContent = "Top-up successful! Refreshing dashboard...";
+                    setTimeout(() => window.location.reload(), 1000);
+                }
+            } catch (error) {
+                message.textContent = "Unable to process the request. Please try again.";
+                pinInput.value = "";
+            }
+        });
+
+        document.getElementById("logoutBtn").addEventListener("click", async function() {
+            await fetch("/logout", {method: "POST"});
+            window.location.href = "/login";
+        });
+    </script>
+</body>
+</html>
